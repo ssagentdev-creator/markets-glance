@@ -230,6 +230,7 @@ async function load() {
     const r = await fetch('data.json?t=' + Date.now(), {cache: 'no-store'});
     if (!r.ok) throw new Error('HTTP ' + r.status);
     DATA = await r.json();
+    if (!DATA.assets || !DATA.assets.length) { $('asof').innerHTML = '<span class="dot warn"></span>No prices yet'; $('heat').innerHTML = ''; $('grid').innerHTML = ''; $('err').style.display = 'block'; $('err').textContent = 'The price source did not respond on the last run. It retries every 15 minutes. ' + (DATA.errors || []).join(' | '); return; }
     render();
   } catch (e) {
     $('err').style.display = 'block'; $('err').textContent = 'Could not load prices (' + e.message + '). Pull to refresh or tap ↻.';
