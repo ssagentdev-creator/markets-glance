@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Markets">
+<meta name="theme-color" content="#08090b">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="manifest" href="manifest.json">
+<title>Markets</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a trader's glance — quiet, dense, numbers first.
+   IDEA: a pocket quote board, like the strip of screens on a desk.
+   PICTURE: heat grid (asset x 1D/1W/1M) up top, then one scrubbable chart per asset.
+   COLOUR: near-black ground, one cool ink, green up / red down, nothing else.
+   TYPE: Inter Tight for names, JetBrains Mono tabular figures. LAYOUT: single column, 2 columns >760px. */
+:root{color-scheme:dark;--bg:#08090b;--card:#111317;--line:#1f232a;--ink:#eceef1;--mut:#8b929c;--dim:#5b616b;--up:#2fd27e;--dn:#ff5d5d;--blue:#6aa8ff}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 "Inter Tight",-apple-system,system-ui,sans-serif;overflow-x:clip;
+  padding:env(safe-area-inset-top) max(12px,env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+.num{font-family:"JetBrains Mono",ui-monospace,Menlo,monospace;font-variant-numeric:tabular-nums;white-space:nowrap}
+.wrap{max-width:1100px;margin:0 auto}
+header{display:flex;align-items:center;gap:10px;padding:14px 2px 10px}
+h1{font-size:26px;line-height:1.05;margin:0;font-weight:700;letter-spacing:-.01em}
+.asof{color:var(--mut);font-size:12.5px;margin-top:3px}
+.asof b{font-weight:600;color:var(--ink)}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--dim);margin-right:5px;vertical-align:1px}
+.dot.live{background:var(--up);box-shadow:0 0 0 3px #2fd27e22}
+.dot.warn{background:#ffb648}
+.sp{flex:1}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.seg{display:flex;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:3px}
+.seg button{min-width:48px;height:36px;border-radius:8px;font-weight:600;font-size:14px;color:var(--mut)}
+.seg button[aria-pressed=true]{background:#252a33;color:var(--ink)}
+.icon{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);display:grid;place-items:center}
+.icon svg{width:18px;height:18px}
+.icon.spin svg{animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+/* heat grid */
+.heat{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-bottom:12px}
+.heat table{width:100%;border-collapse:collapse}
+.heat th{font-size:11.5px;color:var(--dim);font-weight:600;text-align:right;padding:8px 10px 6px}
+.heat th:first-child{text-align:left}
+.heat td{padding:0;border-top:1px solid var(--line)}
+.heat td:first-child{padding:9px 10px;font-weight:600;font-size:14px}
+.heat td:first-child small{display:block;color:var(--mut);font-weight:500;font-size:12px}
+.heat td.c{text-align:right;padding:9px 10px;font-size:13.5px;width:24%}
+.heat tr{cursor:pointer}
+/* cards */
+.grid{display:grid;gap:8px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.grid>.card:last-child:nth-child(odd){grid-column:1/-1}
+@media(min-width:900px){.grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.grid>.card:last-child:nth-child(odd){grid-column:auto}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 10px 9px;scroll-margin-top:12px}
+.top{display:flex;align-items:baseline;justify-content:space-between;gap:6px}
+.nm{font-weight:700;font-size:15px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sub{color:var(--mut);font-size:11.5px;white-space:nowrap}
+.px{margin-top:4px;display:flex;align-items:baseline;gap:5px}
+.px .num{font-size:clamp(17px,5vw,22px);font-weight:700;letter-spacing:-.03em}
+.px .unit{color:var(--mut);font-size:11.5px}
+.chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:8px 0 2px}
+.chip{border-radius:7px;padding:4px 5px;background:#171a1f;display:flex;flex-direction:column;gap:1px}
+.chip span:first-child{color:var(--mut);font-size:10.5px;font-weight:600}
+.chip .num{font-size:12px;font-weight:700;letter-spacing:-.03em}
+.chip.sel{outline:1px solid #3a404b}
+.up{color:var(--up)}.dn{color:var(--dn)}.flat{color:var(--mut)}
+.fig{position:relative;height:118px;margin:6px -2px 0;touch-action:pan-y}
+.card.full .fig{height:140px}
+.fig svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.tip{position:absolute;top:-4px;left:0;right:0;pointer-events:none;background:#1c2027ee;border:1px solid #2c323c;border-radius:7px;padding:2px 6px;font-size:10.5px;line-height:1.3;text-align:center;display:none;z-index:2}
+.tip .num{font-size:11.5px;font-weight:700}
+.rng{display:flex;align-items:center;gap:6px;margin-top:6px;font-size:10.5px;color:var(--mut)}
+.bar{flex:1;height:4px;border-radius:3px;background:linear-gradient(90deg,#3a2326,#22262d 50%,#1d3a2b);position:relative}
+.bar i{position:absolute;top:-4px;width:3px;height:12px;border-radius:2px;background:var(--ink);transform:translateX(-50%)}
+.meta{display:flex;justify-content:space-between;flex-wrap:wrap;gap:2px 8px;color:var(--dim);font-size:10.5px;margin-top:5px}
+.stale{color:#ffb648}
+.err{background:#2a1416;border:1px solid #4a2226;color:#ffb3b3;border-radius:12px;padding:10px 12px;font-size:13px;margin-bottom:12px;display:none}
+footer{color:var(--dim);font-size:12px;margin:16px 2px 0;line-height:1.5}
+footer a{color:var(--mut)}
+.skel{height:300px;border-radius:14px;background:linear-gradient(90deg,var(--card),#161a1f,var(--card));background-size:200% 100%;animation:sh 1.2s infinite}
+@keyframes sh{to{background-position:-200% 0}}
+@media(prefers-reduced-motion:reduce){.skel,.icon.spin svg{animation:none}}
+@media(max-width:380px){h1{font-size:23px}.chip .num{font-size:11px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Markets</h1>
+      <div class="asof" id="asof"><span class="dot"></span>Loading…</div>
+    </div>
+    <div class="sp"></div>
+    <div class="seg" role="group" aria-label="Chart range">
+      <button id="r1w" aria-pressed="true">1W</button><button id="r1m" aria-pressed="false">1M</button>
+    </div>
+    <button class="icon" id="refresh" aria-label="Refresh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/></svg></button>
+  </header>
+  <div class="err" id="err"></div>
+  <div class="heat" id="heat"><div class="skel" style="height:220px;border-radius:0"></div></div>
+  <div class="grid" id="grid"></div>
+  <footer>
+    Times in IST. Indices, gold and Nifty refresh about every 15 minutes (Yahoo Finance, via a GitHub Action). Bitcoin ticks live every 30 s (Coinbase).
+    Gold is the COMEX front-month future in US$/oz. 1W and 1M compare with the close 7 days and 1 calendar month before the latest price. 52-week range uses daily closes.
+  </footer>
+</div>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let DATA = null, RANGE = '1w', live = {};
+try { RANGE = localStorage.getItem('mk-range') || '1w'; } catch (e) {}
+
+const fmt = (v, a) => v == null || !isFinite(v) ? '—' :
+  Number(v).toLocaleString(a && a.ccy === 'INR' ? 'en-IN' : 'en-US', {minimumFractionDigits: a ? a.dp : 2, maximumFractionDigits: a ? a.dp : 2});
+const pct = (p, r) => (p != null && r) ? (p / r - 1) * 100 : null;
+const cls = v => v == null ? 'flat' : v > 0.005 ? 'up' : v < -0.005 ? 'dn' : 'flat';
+const sp = v => v == null ? '—' : (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(Math.abs(v) >= 10 ? 1 : 2) + '%';
+const ist = t => new Date(t * 1000).toLocaleString('en-IN', {timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false});
+const istShort = t => new Date(t * 1000).toLocaleString('en-IN', {timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', hour: '2-digit', hour12: false}) + 'h';
+
+function priceOf(a) { return live[a.id] ? live[a.id].price : a.price; }
+function timeOf(a) { return live[a.id] ? live[a.id].time : a.time; }
+function changes(a) { const p = priceOf(a); return {d1: pct(p, a.refs.d1), w1: pct(p, a.refs.w1), m1: pct(p, a.refs.m1)}; }
+function isOpen(a) { if (a.id === 'btc') return true; return Date.now() / 1000 - a.time < 30 * 60 && Date.now() / 1000 - DATA.generated < 40 * 60; }
+function series(a) {
+  const pts = a.hourly.slice();
+  if (live[a.id]) { const L = live[a.id]; if (pts.length && L.time - pts[pts.length - 1][0] < 1800) pts[pts.length - 1] = [L.time, L.price]; else pts.push([L.time, L.price]); }
+  const end = pts.length ? pts[pts.length - 1][0] : 0;
+  const span = RANGE === '1w' ? 7 * 86400 : 31 * 86400;
+  return pts.filter(p => p[0] >= end - span);
+}
+
+function heat() {
+  const caps = {d1: 2.5, w1: 5, m1: 10};
+  const cell = (v, k) => { const t = v == null ? 0 : Math.min(Math.abs(v) / caps[k], 1); const col = v > 0 ? '47,210,126' : '255,93,93';
+    return `<td class="c num ${cls(v)}" style="background:rgba(${col},${(0.06 + t * 0.30).toFixed(3)})">${sp(v)}</td>`; };
+  $('heat').innerHTML = `<table><thead><tr><th>Asset</th><th>1D</th><th>1W</th><th>1M</th></tr></thead><tbody>${
+    DATA.assets.map(a => { const c = changes(a);
+      return `<tr data-id="${esc(a.id)}"><td>${esc(a.short)}<small class="num">${fmt(priceOf(a), a)}</small></td>${cell(c.d1, 'd1')}${cell(c.w1, 'w1')}${cell(c.m1, 'm1')}</tr>`; }).join('')
+  }</tbody></table>`;
+}
+
+function cards() {
+  $('grid').innerHTML = DATA.assets.map(a => {
+    const c = changes(a), p = priceOf(a), open = isOpen(a);
+    const pos = a.hi52 > a.lo52 ? Math.max(0, Math.min(100, (p - a.lo52) / (a.hi52 - a.lo52) * 100)) : 50;
+    const off = pct(p, Math.max(a.hi52, p));
+    const full = DATA.assets.length % 2 === 1 && a === DATA.assets[DATA.assets.length - 1];
+    const label = a.name.replace(' Composite', '');
+    return `<section class="card${full ? ' full' : ''}" id="c-${esc(a.id)}">
+      <div class="top"><div class="nm">${esc(label)}</div>
+        <div class="sub"><span class="dot ${open ? 'live' : ''}"></span>${a.id === 'btc' ? (live.btc ? 'Live' : '24/7') : open ? 'Open' : 'Closed'}</div></div>
+      <div class="px"><span class="num">${fmt(p, a)}</span><span class="unit">${esc(a.unit)}</span></div>
+      <div class="chips">${['d1', 'w1', 'm1'].map(k => `<div class="chip ${(k === 'w1' && RANGE === '1w') || (k === 'm1' && RANGE === '1m') ? 'sel' : ''}"><span>${{d1:'1D',w1:'1W',m1:'1M'}[k]}</span><span class="num ${cls(c[k])}">${sp(c[k])}</span></div>`).join('')}</div>
+      <div class="fig" data-id="${esc(a.id)}"><svg></svg><div class="tip"></div></div>
+      <div class="rng"><span>52W</span><div class="bar"><i style="left:${pos.toFixed(1)}%"></i></div><span class="num">${off != null && off < -0.05 ? sp(off) : 'High'}</span></div>
+      <div class="meta"><span class="num">${fmt(a.lo52, a)} – ${fmt(a.hi52, a)}</span>
+        <span class="${a.stale ? 'stale' : ''}">${a.stale ? 'Stale · ' : ''}${esc(ist(timeOf(a)))}</span></div>
+    </section>`;
+  }).join('');
+  document.querySelectorAll('.fig').forEach(drawFig);
+}
+
+function drawFig(fig) {
+  const a = DATA.assets.find(x => x.id === fig.dataset.id); if (!a) return;
+  const s = fig.querySelector('svg'), tip = fig.querySelector('.tip');
+  const draw = () => {
+    const W = s.clientWidth, H = s.clientHeight; if (!W) return;
+    const pts = series(a); if (pts.length < 2) { s.innerHTML = `<text x="8" y="20" fill="#5b616b" font-size="12">No chart data</text>`; return; }
+    const ref = RANGE === '1w' ? a.refs.w1 : a.refs.m1;
+    const vals = pts.map(p => p[1]).concat(ref ? [ref] : []);
+    let lo = Math.min(...vals), hi = Math.max(...vals); const pad = (hi - lo) * 0.12 || hi * 0.01; lo -= pad; hi += pad;
+        const L = 2, R = W - 2, T = 13, B = H - (W < 300 ? 13 : 28);
+    const n = pts.length, XI = i => L + i / (n - 1) * (R - L), Y = v => B - (v - lo) / (hi - lo) * (B - T);
+    const up = pts[pts.length - 1][1] >= (ref || pts[0][1]);
+    const col = up ? 'var(--up)' : 'var(--dn)', gid = 'g' + a.id;
+    const line = pts.map((p, i) => (i ? 'L' : 'M') + XI(i).toFixed(1) + ' ' + Y(p[1]).toFixed(1)).join('');
+    let maxI = 0, minI = 0; pts.forEach((p, i) => { if (p[1] > pts[maxI][1]) maxI = i; if (p[1] < pts[minI][1]) minI = i; });
+    const lab = (i, below) => { const x = XI(i), y = Y(pts[i][1]); const anchor = x < 40 ? 'start' : x > W - 40 ? 'end' : 'middle';
+      return `<text x="${x.toFixed(1)}" y="${(below ? y + 13 : y - 5).toFixed(1)}" text-anchor="${anchor}" fill="#8b929c" font-size="9.5" font-family="JetBrains Mono,monospace">${fmt(pts[i][1], a)}</text>`; };
+    // date ticks: start, middle, end
+    const ticks = W < 300 ? [] : [0, 0.5, 1].map(f => { const k = Math.round(f * (n - 1)), t = pts[k][0]; const d = new Date(t * 1000).toLocaleDateString('en-IN', {timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short'});
+      return `<text x="${XI(k).toFixed(1)}" y="${H - 2}" text-anchor="${f === 0 ? 'start' : f === 1 ? 'end' : 'middle'}" fill="#5b616b" font-size="10">${d}</text>`; }).join('');
+    s.innerHTML = `<defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${up ? '#2fd27e' : '#ff5d5d'}" stop-opacity=".28"/><stop offset="1" stop-color="${up ? '#2fd27e' : '#ff5d5d'}" stop-opacity="0"/></linearGradient></defs>
+      ${ref ? `<line x1="${L}" x2="${R}" y1="${Y(ref).toFixed(1)}" y2="${Y(ref).toFixed(1)}" stroke="#3a404b" stroke-dasharray="3 4"/>` : ''}
+      <path d="${line}L${R} ${B}L${L} ${B}Z" fill="url(#${gid})"/>
+      <path d="${line}" fill="none" stroke="${col}" stroke-width="1.6" stroke-linejoin="round"/>
+      ${lab(maxI, false)}${minI !== maxI ? lab(minI, true) : ''}
+      <circle cx="${XI(n - 1).toFixed(1)}" cy="${Y(pts[pts.length - 1][1]).toFixed(1)}" r="3" fill="${col}"/>
+      ${ticks}<g class="cur" style="display:none"><line y1="${T - 6}" y2="${B}" stroke="#8b929c" stroke-width="1"/><circle r="3.5" fill="var(--ink)"/></g>`;
+    const cur = s.querySelector('.cur');
+    const move = e => {
+      const r = s.getBoundingClientRect(); const x = Math.max(L, Math.min(R, e.clientX - r.left));
+      const i = Math.round((x - L) / (R - L) * (n - 1));
+      const px = XI(i), py = Y(pts[i][1]);
+      cur.style.display = ''; cur.querySelector('line').setAttribute('x1', px); cur.querySelector('line').setAttribute('x2', px);
+      cur.querySelector('circle').setAttribute('cx', px); cur.querySelector('circle').setAttribute('cy', py);
+      const ch = pct(priceOf(a), pts[i][1]);
+      tip.style.display = 'block';
+      tip.innerHTML = `<span class="num">${fmt(pts[i][1], a)}</span> ${esc(istShort(pts[i][0]))}<br>since then <span class="num ${cls(ch)}">${sp(ch)}</span>`;
+    };
+    const end = () => { cur.style.display = 'none'; tip.style.display = 'none'; };
+    s.onpointerdown = e => { move(e); }; s.onpointermove = e => { if (e.pointerType === 'mouse' || e.buttons || e.pressure) move(e); };
+    s.onpointerleave = end; s.onpointerup = e => { if (e.pointerType !== 'mouse') setTimeout(end, 1200); };
+  };
+  fig._draw = draw; draw();
+}
+
+function header() {
+  const age = (Date.now() / 1000 - DATA.generated) / 60;
+  const st = age > 45 ? 'warn' : 'live';
+  $('asof').innerHTML = `<span class="dot ${st}"></span>Updated <b>${esc(ist(DATA.generated))}</b> IST${age > 45 ? ` · ${Math.round(age)}m old` : ''}`;
+  const errs = (DATA.errors || []);
+  $('err').style.display = errs.length ? 'block' : 'none';
+  $('err').textContent = errs.length ? 'Some prices could not be refreshed on the last run and show their previous values: ' + errs.map(e => e.split(':')[0]).join(', ') + '.' : '';
+}
+
+function render() { if (!DATA) return; header(); heat(); cards(); }
+
+async function load() {
+  $('refresh').classList.add('spin');
+  try {
+    const r = await fetch('data.json?t=' + Date.now(), {cache: 'no-store'});
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    DATA = await r.json();
+    render();
+  } catch (e) {
+    $('err').style.display = 'block'; $('err').textContent = 'Could not load prices (' + e.message + '). Pull to refresh or tap ↻.';
+  } finally { $('refresh').classList.remove('spin'); }
+  btc();
+}
+
+async function btc() {
+  if (!DATA || !DATA.assets.some(a => a.id === 'btc')) return;
+  try {
+    const r = await fetch('https://api.coinbase.com/v2/prices/BTC-USD/spot', {cache: 'no-store'});
+    const j = await r.json(); const p = parseFloat(j.data.amount);
+    if (isFinite(p)) { live.btc = {price: p, time: Math.floor(Date.now() / 1000)}; render(); }
+  } catch (e) {}
+}
+
+function setRange(r) {
+  RANGE = r; try { localStorage.setItem('mk-range', r); } catch (e) {}
+  $('r1w').setAttribute('aria-pressed', r === '1w'); $('r1m').setAttribute('aria-pressed', r === '1m');
+  render();
+}
+$('r1w').onclick = () => setRange('1w'); $('r1m').onclick = () => setRange('1m');
+$('refresh').onclick = load;
+let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => document.querySelectorAll('.fig').forEach(f => f._draw && f._draw()), 120); });
+$('heat').onclick = e => { const tr = e.target.closest('tr[data-id]'); if (tr) $('c-' + tr.dataset.id)?.scrollIntoView({behavior: 'smooth', block: 'start'}); };
+document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
+setRange(RANGE === '1m' ? '1m' : '1w');
+load();
+setInterval(btc, 30000);
+setInterval(() => { if (!document.hidden) load(); }, 5 * 60000);
+}
+</script>
+</body>
+</html>
