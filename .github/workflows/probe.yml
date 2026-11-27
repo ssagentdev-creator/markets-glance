@@ -1,5 +1,8 @@
 name: Probe sources
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+  push:
+    paths: ["scripts/probe.py", ".github/workflows/probe.yml"]
 jobs:
   probe:
     runs-on: ubuntu-latest
